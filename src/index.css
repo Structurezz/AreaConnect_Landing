@@ -211,3 +211,13 @@
 @keyframes megaBar  { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .mega-swap { animation: megaSwap .35s cubic-bezier(.22,1,.36,1) both; }
 .mega-bar  { transform-origin: bottom; animation: megaBar .6s cubic-bezier(.22,1,.36,1) both; }
+
+/* ── Christmas season (see components/ui/Festive.jsx) ─────────────────── */
+@keyframes xmasFall    { from { transform: translate(0, -20px); } to { transform: translate(var(--drift, 0), 110vh); } }
+@keyframes xmasTwinkle { 0%,100% { opacity: 1; box-shadow: 0 0 8px 2px currentColor; } 50% { opacity: .35; box-shadow: 0 0 2px 0 currentColor; } }
+.xmas-flake { position: absolute; top: -20px; border-radius: 9999px; background: #cbd5e1; box-shadow: 0 0 4px rgba(148,163,184,.6); animation: xmasFall linear infinite; }
+.xmas-bulb  { position: absolute; width: 7px; height: 10px; border-radius: 45% 45% 50% 50%; transform: translate(-50%, 1px); animation: xmasTwinkle 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-flake { display: none; }
+  .xmas-bulb  { animation: none; }
+}

@@ -11,6 +11,7 @@ import AreaMatesPhone from '../components/mockups/AreaMatesPhone';
 import { Reveal, useReveal } from '../components/ui/Reveal';
 import { Eyebrow, HeroBackdrop, Pill, PrimaryButton, SpotlightCard, GlowCTA } from '../components/ui/Modern';
 import { SECTOR_LINKS } from '../lib/sectors';
+import { useFestive, Snowfall, FairyLights, XmasPill } from '../components/ui/Festive';
 
 /* ─── FAQ content — rendered on the page and mirrored into FAQPage schema ─ */
 const FAQS = [
@@ -303,6 +304,7 @@ function FaqItem({ q, a, open, onToggle }) {
 export default function Home() {
   const [openFaq, setOpenFaq] = useState(0);
   const [showStickyCta, setShowStickyCta] = useState(false);
+  const festive = useFestive();
 
   useEffect(() => {
     const fn = () => {
@@ -329,9 +331,10 @@ export default function Home() {
       {/* ── HERO ─────────────────────────────────────────────────────── */}
       <section className="relative bg-white pt-24 pb-16 sm:pt-32 sm:pb-24">
         <HeroBackdrop />
+        {festive && <><Snowfall /><FairyLights /></>}
         <div className="relative max-w-6xl mx-auto px-5 sm:px-6 grid lg:grid-cols-[1.1fr_1fr] gap-16 lg:gap-8 items-center">
           <div className="text-center lg:text-left">
-            <Reveal><Pill badge="New">In-app calls & safety tools</Pill></Reveal>
+            <Reveal>{festive ? <XmasPill /> : <Pill badge="New">In-app calls & safety tools</Pill>}</Reveal>
             <Reveal delay={80}>
               <h1 className="mt-6 text-[2.2rem] sm:text-[2.9rem] lg:text-[3.4rem] font-extrabold tracking-[-0.03em] leading-[1.06] text-slate-900">
                 Every gate, guest and payment,
