@@ -7,6 +7,7 @@ import { Eyebrow, HeroBackdrop, Pill } from '../components/ui/Modern';
 import ArticleCover from '../components/blog/ArticleCover';
 import ArticleCard from '../components/blog/ArticleCard';
 import { API, CATEGORIES, catMeta, fetchArticles, formatDate, preload } from '../lib/blog';
+import { track } from '../lib/visitorBeacon';
 import { SECTOR_LINKS } from '../lib/sectors';
 
 const TABS = ['All', ...Object.keys(CATEGORIES)];
@@ -68,6 +69,7 @@ export default function Blog() {
       });
       if (!res.ok) throw new Error();
       setSub('done');
+      track('newsletter_subscribe', { label: 'Blog updates' });
     } catch {
       setSub('error');
     }

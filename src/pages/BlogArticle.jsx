@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Clock, Lightbulb, Share2, Link2, Check, Loader2, ArrowRight } from 'lucide-react';
 import Seo from '../components/Seo';
@@ -7,6 +7,7 @@ import { PrimaryButton } from '../components/ui/Modern';
 import ArticleCover from '../components/blog/ArticleCover';
 import ArticleCard from '../components/blog/ArticleCard';
 import { catMeta, coverSrc, fetchArticle, formatDate, preload } from '../lib/blog';
+import { track } from '../lib/visitorBeacon';
 
 // **bold** → <strong>; everything else stays plain text (no HTML injection).
 function Inline({ text }) {
@@ -60,6 +61,7 @@ export default function BlogArticle() {
   const [status, setStatus] = useState(initial ? 'ready' : 'loading');
   const [copied, setCopied] = useState(false);
   const [progress, setProgress] = useState(0);
+  const readSent = useRef('');
 
   useEffect(() => {
     if (data?.article?.slug === slug) return;
@@ -82,6 +84,13 @@ export default function BlogArticle() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [status]);
+
+  // A "read": the visitor scrolled through 60% of the article (once per article view).
+  useEffect(() => {
+    if (status !== 'ready' || progress < 0.6 || readSent.current === slug) return;
+    readSent.current = slug;
+    track('blog_read', { label: data?.article?.title || slug, ref: slug.slice(0, 64) });
+  }, [progress, status, slug, data]);
 
   if (status === 'loading') {
     return <div className="min-h-[70vh] flex items-center justify-center text-slate-400"><Loader2 className="animate-spin" size={22} /></div>;

@@ -5,6 +5,7 @@ import Seo from '../components/Seo';
 import { Reveal } from '../components/ui/Reveal';
 import { Eyebrow, HeroBackdrop } from '../components/ui/Modern';
 import { SECTOR_LINKS, SECTOR_TERMS, REGISTER } from '../lib/sectors';
+import { track } from '../lib/visitorBeacon';
 
 // Step 1 of sign-up: pick the site type, then continue to the manager app's
 // register page with it preselected (?type=…). A ?plan= from Pricing is
@@ -40,7 +41,7 @@ export default function GetStarted() {
               const t = SECTOR_TERMS[s.id];
               return (
                 <Reveal key={s.id} delay={150 + i * 50} className="h-full">
-                  <button type="button" role="radio" aria-checked={on} onClick={() => setPicked(s.id)}
+                  <button type="button" role="radio" aria-checked={on} onClick={() => { if (picked !== s.id) track('get_started_start', { label: s.id }); setPicked(s.id); }}
                     className={`relative w-full h-full text-left rounded-2xl border bg-white p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-900/5 ${on ? 'shadow-xl shadow-slate-900/5' : 'border-slate-200/80'}`}
                     style={on ? { borderColor: s.accent, boxShadow: `0 0 0 3px ${s.accent}26` } : undefined}>
                     <span className={`absolute top-4 right-4 w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${on ? 'text-white' : 'border-slate-200 text-transparent'}`}
@@ -65,7 +66,7 @@ export default function GetStarted() {
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
             {href ? (
-              <a href={href}
+              <a href={href} data-track="get_started_submit" data-track-label={picked}
                 className="group inline-flex items-center justify-center gap-2 rounded-full text-white text-sm font-semibold pl-6 pr-2 py-2 bg-slate-900 hover:bg-slate-800 transition-all">
                 Continue with {sector.label}
                 <span className="w-7 h-7 rounded-full flex items-center justify-center bg-brand-500 group-hover:translate-x-0.5 transition-transform"><ArrowRight size={14} /></span>

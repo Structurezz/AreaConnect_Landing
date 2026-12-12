@@ -3,6 +3,7 @@ import {
   ChevronLeft, ChevronRight, Clock, Video, Globe, ArrowLeft, CheckCircle2,
   CalendarPlus, Loader2, CalendarDays,
 } from 'lucide-react';
+import { track } from '../lib/visitorBeacon';
 
 const API = import.meta.env.VITE_API_URL || 'https://areaconnectapi-production.up.railway.app/api';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -95,6 +96,7 @@ export default function BookDemo() {
       if (!res.ok) throw new Error(data.error || 'Something went wrong');
       setBooking(data);
       setStep('done');
+      track('demo_booked', { label: data.when || 'Demo call', ref: data.id });
     } catch (err) {
       setError(err.message || 'Could not book the call. Please try again.');
     } finally {

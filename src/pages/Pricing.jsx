@@ -371,6 +371,7 @@ function PlanCard({ plan, annual, recommended, i, sector }) {
       </div>
 
       <Link to={plan.ctaTo.startsWith('/get-started') && sector ? `${plan.ctaTo}&type=${sector}` : plan.ctaTo}
+        data-track="pricing_plan_click" data-track-label={`${plan.name}${annual ? ' (annual)' : ''}`}
         className={`relative mt-5 inline-flex items-center justify-center gap-1.5 rounded-full text-sm font-semibold py-2.5 transition-all ${
           dark ? 'bg-brand-500 hover:bg-brand-400 text-white'
                : 'border border-slate-200 hover:border-slate-900 hover:bg-slate-900 hover:text-white text-slate-800'

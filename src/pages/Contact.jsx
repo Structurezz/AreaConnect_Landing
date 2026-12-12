@@ -4,6 +4,7 @@ import { Reveal } from '../components/ui/Reveal';
 import { Eyebrow, HeroBackdrop, Pill, SpotlightCard } from '../components/ui/Modern';
 import Seo from '../components/Seo';
 import BookDemo from '../components/BookDemo';
+import { track } from '../lib/visitorBeacon';
 
 const CHANNELS = [
   { icon: Mail,   label: 'Email',  val: 'michael@area-connector.com', sub: 'Reply within 2 business hours', href: 'mailto:michael@area-connector.com', copy: 'michael@area-connector.com', color: 'text-brand-500',  glow: 'rgba(16,185,129,.12)' },
@@ -69,6 +70,7 @@ export default function Contact() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Something went wrong');
       setSent(true);
+      track('contact_submit', { label: form.subject || 'Contact form' });
     } catch (err) {
       setError(err.message || 'Failed to send message. Please try again.');
     } finally {

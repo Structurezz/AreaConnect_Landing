@@ -1,11 +1,11 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Navbar from './components/layout/Navbar';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroVideo, { INTRO_KEY } from './components/ui/IntroVideo';
 import UpdateBanner from './components/ui/UpdateBanner';
 import Footer from './components/layout/Footer';
-import { useVisitBeacon } from './hooks/useVisitBeacon';
+import { trackPageview, trackHeartbeat, noteScroll, resetScroll, installClickTracking, gaPageview } from './lib/visitorBeacon';
 import Home from './pages/Home';
 import Features from './pages/Features';
 import Pricing from './pages/Pricing';
@@ -37,10 +37,60 @@ function ScrollToTop() {
   return null;
 }
 
-// Fires the GA4 pageview + our own /analytics/visit beacon on every route
-// change. Mounted inside BrowserRouter so useLocation works.
+// Visitor analytics (admin → Visitor insights) + GA4. A pageview per route
+// change, then a heartbeat every 15s while the tab is visible, once on hide
+// and a final one for the page being left. Clicks on CTAs, app-store,
+// WhatsApp, email and outbound links are classified by one delegated
+// listener (lib/visitorBeacon.js). Effects never run during the prerender.
 function Analytics() {
-  useVisitBeacon();
+  const { pathname, search } = useLocation();
+  const enteredAt = useRef(Date.now());
+  const visibleMs = useRef(0);
+
+  const onPageMs = () =>
+    visibleMs.current + (document.visibilityState === 'visible' ? Date.now() - enteredAt.current : 0);
+
+  useEffect(() => {
+    enteredAt.current = Date.now();
+    visibleMs.current = 0;
+    resetScroll();
+    // Let the page's <Seo> set document.title before the pageview goes out.
+    const t0 = window.setTimeout(() => trackPageview(pathname + search), 0);
+    gaPageview(pathname + search);
+    // Blog articles set their title once the article loads; sync it early.
+    const t = window.setTimeout(() => trackHeartbeat(onPageMs()), 5000);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearTimeout(t);
+      trackHeartbeat(onPageMs());
+    };
+  }, [pathname, search]);
+
+  useEffect(() => {
+    installClickTracking();
+    // Time on page only counts while the tab is visible.
+    const beat = () => {
+      if (document.visibilityState !== 'visible') return;
+      trackHeartbeat(onPageMs());
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        visibleMs.current += Date.now() - enteredAt.current;
+        trackHeartbeat(visibleMs.current);
+      } else {
+        enteredAt.current = Date.now();
+      }
+    };
+    const id = window.setInterval(beat, 15_000);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('scroll', noteScroll, { passive: true });
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scroll', noteScroll);
+    };
+  }, []);
+
   return null;
 }
 
