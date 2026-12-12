@@ -16,3 +16,10 @@
 # Intro video — cache for a week so returning visitors never re-download it.
 /intro/*
   Cache-Control: public, max-age=604800
+
+# Ad studio: the API renders social posts from it and the admin previews it
+# in an iframe. Not for search engines; only our own sites may frame it.
+/ads.html
+  Cache-Control: no-store, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: frame-ancestors 'self' https://*.area-connector.com https://area-connector.com https://*.up.railway.app http://localhost:*

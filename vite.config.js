@@ -61,6 +61,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react(), emitVersionFile(), injectGoogleTags(env)],
+    // ads.html is the ad studio: the API renders social posts from it.
+    build: { rollupOptions: { input: { main: path.resolve('index.html'), ads: path.resolve('ads.html') } } },
     // Bundle deps into the prerender (SSR) build — react-helmet-async is CJS
     // and can't be imported by name from native Node ESM.
     ssr: { noExternal: ['react-helmet-async', 'react-router-dom', 'react-router', 'lucide-react'] },

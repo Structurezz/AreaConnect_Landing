@@ -497,7 +497,7 @@ function LoungePhone() {
 
 /* ── 7. Admin on mobile (estatemanager MobileDashboard) ────────────────── */
 const ADMIN_RING = 2 * Math.PI * 34;
-function AdminPhone() {
+function AdminPhone({ extra }) {
   const n = useTick(2600);
   const step = n % 4;
   const today = 12 + (step >= 2 ? 1 : 0);
@@ -612,6 +612,7 @@ function AdminPhone() {
             ))}
           </div>
         </div>
+        {extra}
       </div>
     </Device>
   );
@@ -711,7 +712,7 @@ const PHONES = {
   admin: AdminPhone,
 };
 
-export default function FeaturePhone({ id }) {
+export default function FeaturePhone({ id, extra }) {
   const C = PHONES[id];
-  return C ? <C /> : null;
+  return C ? <C extra={extra} /> : null;
 }

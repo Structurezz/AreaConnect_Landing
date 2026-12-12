@@ -39,7 +39,7 @@ const Cell = ({ Icon, label, value, sub, accent }) => (
   </div>
 );
 
-export default function GuardPhone({ chips = true }) {
+export default function GuardPhone({ chips = true, extra }) {
   const [t, setT] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setT((x) => (x + 1) % LOOP), 650);
@@ -162,6 +162,7 @@ export default function GuardPhone({ chips = true }) {
                 ))}
               </div>
             </div>
+            {extra}
           </div>
 
           {/* mobile bottom bar with the raised Scan button (estate: log · alerts · scan · calls · settings) */}

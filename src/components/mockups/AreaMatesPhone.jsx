@@ -52,7 +52,7 @@ const TABS = [[HomeIcon, 'Home'], [UserPlus, 'Visitors'], [CreditCard, 'Payments
 const RING = 2 * Math.PI * 34;
 const initials = (n) => n.split(' ').map(w => w[0]).slice(0, 2).join('');
 
-export default function AreaMatesPhone() {
+export default function AreaMatesPhone({ extra } = {}) {
   const [n, setN] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setN(x => x + 1), 2800);
@@ -201,6 +201,7 @@ export default function AreaMatesPhone() {
                 ))}
               </div>
             </div>
+            {extra}
           </div>
 
           {/* bottom tabs */}
