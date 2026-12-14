@@ -25,6 +25,7 @@ import ProductGuard from './pages/ProductGuard';
 import SectorPage from './pages/SectorPage';
 import GetStarted from './pages/GetStarted';
 import NotFound from './pages/NotFound';
+import Links from './pages/Links';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -97,6 +98,9 @@ function Analytics() {
 // The router is supplied by the caller: BrowserRouter in main.jsx, and
 // StaticRouter in entry-server.jsx when pages are prerendered at build time.
 export default function App() {
+  // /links (the Instagram link-in-bio page) opens bare and fast: no intro,
+  // loader, navbar or footer.
+  const bare = useLocation().pathname === '/links';
   const [loading, setLoading] = useState(true);
   const [intro, setIntro] = useState(false);
   const handleDone = useCallback(() => setLoading(false), []);
@@ -110,15 +114,15 @@ export default function App() {
     const conn = navigator.connection;
     const lowData = conn && (conn.saveData || /2g/.test(conn.effectiveType || ''));
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!seen && !lowData && !reduced) setIntro(true);
+    if (!seen && !lowData && !reduced && !bare) setIntro(true);
   }, []);
 
   return (
     <>
-      {intro ? <IntroVideo onDone={introDone} /> : loading && <LoadingScreen onDone={handleDone} />}
+      {!bare && (intro ? <IntroVideo onDone={introDone} /> : loading && <LoadingScreen onDone={handleDone} />)}
       <ScrollToTop />
       <Analytics />
-      <Navbar />
+      {!bare && <Navbar />}
       <main>
         <Routes>
           <Route path="/"            element={<Home />} />
@@ -144,11 +148,12 @@ export default function App() {
           <Route path="/hotels"      element={<SectorPage key="hotel" id="hotel" />} />
           <Route path="/industries"  element={<SectorPage key="industrial" id="industrial" />} />
           <Route path="/hospitals"   element={<SectorPage key="hospital" id="hospital" />} />
+          <Route path="/links"       element={<Links />} />
           <Route path="*"            element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
-      <UpdateBanner />
+      {!bare && <Footer />}
+      {!bare && <UpdateBanner />}
     </>
   );
 }

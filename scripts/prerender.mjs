@@ -38,6 +38,7 @@ const ROUTES = [
   { path: '/privacy',  changefreq: 'yearly',  priority: '0.3' },
   { path: '/terms',    changefreq: 'yearly',  priority: '0.3' },
   { path: '/cookies',  changefreq: 'yearly',  priority: '0.3' },
+  { path: '/links',    changefreq: 'daily',   priority: '0.1', sitemap: false }, // Instagram link in bio
 ];
 
 const entry = fs.readdirSync(ssrDir).find(f => /^entry-server\.m?js$/.test(f));
@@ -102,7 +103,7 @@ console.log('  prerendered 404        → dist/404.html');
 const today = new Date().toISOString().slice(0, 10);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${ROUTES.map(r => `  <url><loc>${SITE}${r.path}</loc><lastmod>${today}</lastmod><changefreq>${r.changefreq}</changefreq><priority>${r.priority}</priority></url>`).join('\n')}
+${ROUTES.filter(r => r.sitemap !== false).map(r => `  <url><loc>${SITE}${r.path}</loc><lastmod>${today}</lastmod><changefreq>${r.changefreq}</changefreq><priority>${r.priority}</priority></url>`).join('\n')}
 ${articles.map(a => `  <url><loc>${SITE}/blog/${a.slug}</loc><lastmod>${String(a.publishedAt).slice(0, 10)}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`).join('\n')}
 </urlset>
 `;
