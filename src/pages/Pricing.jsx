@@ -1,19 +1,25 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, X, ArrowRight, Plus, Zap, Building2, Shield, Star, Users, LayoutDashboard, Smartphone, ShieldCheck } from 'lucide-react';
+import { Check, X, ArrowRight, Plus, Zap, Building2, Shield, Star, Users, Factory, LayoutDashboard, Smartphone, ShieldCheck } from 'lucide-react';
 import { Reveal } from '../components/ui/Reveal';
 import { Eyebrow, HeroBackdrop, Pill, PrimaryButton, SpotlightCard, GlowCTA } from '../components/ui/Modern';
 import Seo from '../components/Seo';
 import { SECTOR_LINKS, SECTOR_TERMS } from '../lib/sectors';
+import { SECTOR_PRICING, PRICE_CHIPS, ANNUAL_FACTOR, naira, yearOf, tierIndexFor, perUnitPrice, schemaOffers } from '../lib/pricing';
 
 /* ─── Plan definitions ────────────────────────────────────────────────── */
+// Prices come from src/lib/pricing.js (the one pricing table on the site).
+const EST = SECTOR_PRICING.estate.tiers;
+const estPrice = (i) => ({
+  price: { monthly: naira(EST[i].monthly), annual: naira(EST[i].annual) },
+  perMonth: { monthly: naira(EST[i].monthly), annual: naira(EST[i].monthly * ANNUAL_FACTOR) },
+});
 const PLANS = [
   {
     id: 'starter',
     name: 'Starter',
     tagline: 'Get your estate online fast.',
-    price: { monthly: '₦20,000', annual: '₦192,000' },
-    perMonth: { monthly: '₦20,000', annual: '₦16,000' },
+    ...estPrice(0),
     annualNote: 'Save ₦48,000 — 2 months free',
     period: '/month',
     residents: 'Up to 50',
@@ -44,8 +50,7 @@ const PLANS = [
     id: 'growth',
     name: 'Growth',
     tagline: 'The full platform, most estates need this.',
-    price: { monthly: '₦47,000', annual: '₦451,000' },
-    perMonth: { monthly: '₦47,000', annual: '₦37,600' },
+    ...estPrice(1),
     annualNote: 'Save ₦113,000 — over 2 months free',
     period: '/month',
     residents: 'Up to 200',
@@ -77,8 +82,7 @@ const PLANS = [
     id: 'premium',
     name: 'Premium',
     tagline: 'Larger estates with more community features.',
-    price: { monthly: '₦80,000', annual: '₦768,000' },
-    perMonth: { monthly: '₦80,000', annual: '₦64,000' },
+    ...estPrice(2),
     annualNote: 'Save ₦192,000 — 2.5 months free',
     period: '/month',
     residents: 'Up to 500',
@@ -147,9 +151,49 @@ const PLANS = [
   },
 ];
 
-// Plans as schema.org Offers so Google can show pricing in rich results.
-// Built from PLANS so the markup never drifts from what's on the page.
-const toNumber = (s) => s && s.replace(/[^\d]/g, '');
+// School plans: the estate feature sets at school prices (Starter is free).
+const SCHOOL_TAGLINES = [
+  'Free for schools — gate, visitors and notices.',
+  'Fees, chat and the full community layer.',
+  'Everything, for schools of any size.',
+];
+const SCHOOL_PLANS = SECTOR_PRICING.school.tiers.map((t, i) => ({
+  ...PLANS[i],
+  tagline: SCHOOL_TAGLINES[i],
+  free: t.monthly === 0,
+  price: t.monthly ? { monthly: naira(t.monthly), annual: naira(yearOf(t.monthly)) } : { monthly: 'Free', annual: 'Free' },
+  perMonth: t.monthly ? { monthly: naira(t.monthly), annual: naira(t.monthly * ANNUAL_FACTOR) } : { monthly: 'Free', annual: 'Free' },
+  annualNote: t.monthly ? `Save ${naira(t.monthly * 12 - yearOf(t.monthly))} a year` : null,
+  sizeLabel: t.maxSize ? `Up to ${t.maxSize.toLocaleString('en-NG')} students` : 'Any number of students',
+  cta: t.monthly ? 'Start free trial' : 'Start free',
+}));
+
+// Industrial sites & offices: the top tier, every feature, priced by headcount.
+const INDUSTRIAL_TAGLINES = [
+  'Plants, depots and offices with under 200 staff.',
+  'Larger sites with 200 to 999 staff.',
+  'Major sites and HQs with 1,000+ staff.',
+];
+const INDUSTRIAL_PLANS = SECTOR_PRICING.industrial.tiers.map((t, i) => ({
+  ...PLANS[3],
+  id: t.key,
+  name: t.name,
+  tagline: INDUSTRIAL_TAGLINES[i],
+  price: { monthly: naira(t.monthly), annual: naira(yearOf(t.monthly)) },
+  perMonth: { monthly: naira(t.monthly), annual: naira(t.monthly * ANNUAL_FACTOR) },
+  annualNote: `Save ${naira(t.monthly * 12 - yearOf(t.monthly))} a year`,
+  sizeLabel: t.note,
+  dark: true,
+  badge: 'Every feature',
+  icon: [Factory, Building2, Shield][i],
+  cta: 'Start free trial',
+  ctaTo: '/get-started?type=industrial',
+}));
+
+const FEATURE_SETS = { premium: PLANS[2].features, enterprise: PLANS[3].features };
+
+// Every sector's offers as schema.org Offers so Google can show pricing in
+// rich results. Built from src/lib/pricing.js so the markup never drifts.
 const PRICING_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -158,21 +202,7 @@ const PRICING_SCHEMA = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web, Android, iOS',
   url: 'https://area-connector.com/pricing',
-  offers: PLANS.filter(p => toNumber(p.price?.monthly)).map(p => ({
-    '@type': 'Offer',
-    name: `${p.name} plan`,
-    description: p.tagline,
-    price: toNumber(p.price.monthly),
-    priceCurrency: 'NGN',
-    priceSpecification: {
-      '@type': 'UnitPriceSpecification',
-      price: toNumber(p.price.monthly),
-      priceCurrency: 'NGN',
-      unitCode: 'MON',
-      billingDuration: 'P1M',
-    },
-    url: 'https://area-connector.com/pricing',
-  })),
+  offers: schemaOffers(),
 };
 
 /* ─── Comparison rows ─────────────────────────────────────────────────── */
@@ -207,7 +237,15 @@ const FAQS = [
     a: 'Every plan includes the AreaConnector Admin web portal, the AreaMates app for everyone on site, and the Guard mobile app. Visitor management, QR passes, announcements, and security alerts are available on all tiers — including Starter.',
   },
   {
-    q: 'What does the Starter plan (₦20,000/month) include?',
+    q: 'How is pricing different for each kind of site?',
+    a: 'Estates choose Starter (₦20,000), Growth (₦47,000) or Premium (₦80,000) a month, or a custom Enterprise plan. Primary and secondary schools get Starter free up to 300 students, Growth at ₦30,000 a month up to 1,000 students and Premium at ₦60,000 a month for any size. Universities and polytechnics pay ₦1,500 per student a year (minimum ₦3,000,000 a year), hotels ₦1,500 per room a month (minimum ₦50,000) and hospitals ₦2,000 per bed a month (minimum ₦100,000). Industrial sites and offices are our top tier: ₦500,000 a month under 200 staff, ₦1,000,000 under 1,000 and ₦2,000,000 for 1,000+ staff.',
+  },
+  {
+    q: 'Is AreaConnector really free for schools?',
+    a: 'Yes. Primary and secondary schools with up to 300 students get the Starter plan free — gate and visitor management, QR passes, announcements and security alerts, with no card needed. The free plan is for schools only. Bigger schools, or schools that want fee collection and the community features, move to Growth (₦30,000/month, up to 1,000 students) or Premium (₦60,000/month, any size).',
+  },
+  {
+    q: 'What does the Starter plan (₦20,000/month) include for estates?',
     a: 'The Starter plan covers estates with up to 50 residents and one entry gate. Visitors can be pre-registered and verified by QR code or access code. Managers can post announcements and broadcast security alerts. Payment collection, community chat, marketplace, and the lounge are not included — those come in from Growth onwards.',
   },
   {
@@ -219,28 +257,36 @@ const FAQS = [
     a: 'Premium is designed for larger estates (up to 500 residents) that need the full social and engagement layer. It adds the Resident Lounge (community playlist, polls, events social feed), data export in CSV and PDF formats, a custom estate profile page, and priority phone support. If your estate runs active community events or needs richer analytics exports, Premium is the right fit.',
   },
   {
+    q: 'How are universities, hotels and hospitals priced?',
+    a: 'By size. Universities and polytechnics pay ₦1,500 per student a year, with a minimum of ₦3,000,000 a year, and get every feature. Hotels pay ₦1,500 per room a month (minimum ₦50,000) and hospitals ₦2,000 per bed a month (minimum ₦100,000), both with the full Premium feature set. Pick your sector above and slide to your size to see your price.',
+  },
+  {
+    q: 'How are industrial sites and offices priced?',
+    a: 'Industrial sites, plants and offices are our top tier, with every feature included: ₦500,000 a month per site under 200 staff, ₦1,000,000 a month for 200–999 staff and ₦2,000,000 a month for 1,000+ staff. That covers staff shifts and gate logs, contractor and delivery passes, unlimited gates, API access, an SLA and a dedicated account manager.',
+  },
+  {
     q: 'Who is Enterprise for?',
     a: 'Enterprise is built for property management companies, gated cities, or estate developers running multiple estates under one umbrella. You get a single login to manage all your estates, custom branding / white-labelling so residents see your brand instead of AreaConnector, full API access for custom integrations, a dedicated account manager, and an SLA guarantee with a defined uptime commitment.',
   },
   {
+    q: 'Is there a free trial?',
+    a: 'Yes — every paid plan starts with a 14-day free trial, so you can set up your site, invite people and run the gate before you pay anything. The school Starter plan is simply free.',
+  },
+  {
     q: 'How does annual billing work?',
-    a: 'You pay once upfront for 12 months and receive a 20% discount — equivalent to getting 2–2.5 months free. Starter drops from ₦240k to ₦192k/year. Growth goes from ₦564k to ₦451k/year. Premium drops from ₦960k to ₦768k/year. Annual billing is highly recommended for estates with a predictable resident base.',
+    a: 'You pay once upfront for 12 months and receive a 20% discount on every paid plan. For estates, Starter drops from ₦240k to ₦192k a year, Growth from ₦564k to ₦451k and Premium from ₦960k to ₦768k. School Growth drops from ₦360k to ₦288k a year and Premium from ₦720k to ₦576k. Universities are already priced per year, so there is no further annual discount.',
   },
   {
     q: 'Can I upgrade or downgrade at any time?',
     a: 'Yes. Upgrades take effect immediately — you are billed a prorated amount for the remainder of your billing cycle. Downgrades take effect at the end of your current period. Moving from monthly to annual billing can be done at any time.',
   },
   {
-    q: 'What if my estate grows beyond the plan resident limit?',
-    a: 'We will never cut off your service because your estate grew. You will receive a notification when you approach your limit, and we will move you to the next tier with a prorated adjustment. If you are already on Premium and growing beyond 500 residents, contact us for an Enterprise quote.',
-  },
-  {
-    q: 'Do you offer per-resident pricing?',
-    a: 'Yes — if a flat monthly fee does not suit your estate, we offer ₦500 per resident per month (minimum ₦20,000). This is the same as the Starter feature set. For Growth or Premium features on per-resident pricing, contact us and we will tailor a quote.',
+    q: 'What if my site grows beyond its plan?',
+    a: 'We will never cut off your service because you grew. You will receive a notification when you approach your limit, and we will move you to the right tier or size with a prorated adjustment. Estates growing beyond 500 residents on Premium can talk to us about Enterprise.',
   },
   {
     q: 'Are there setup or onboarding fees?',
-    a: 'No. There are no setup fees on Starter, Growth, or Premium. For Enterprise, optional white-glove onboarding and data migration from existing systems can be provided — pricing is agreed separately.',
+    a: 'No. There are no setup fees on any plan. For Enterprise, optional white-glove onboarding and data migration from existing systems can be provided — pricing is agreed separately.',
   },
 ];
 
@@ -249,10 +295,6 @@ const APPS = [
   { name: 'AreaMates',         icon: Smartphone,      color: 'text-indigo-500', glow: 'rgba(99,102,241,.12)', desc: 'For residents, students, guests and staff — invite visitors, pay bills and fees, read announcements and chat.', bullets: ['Visitor pre-registration & QR', 'Pay bills & fees with Paystack', 'Community chat & marketplace', 'Emergency panic button'] },
   { name: 'AreaConnector Guard', icon: ShieldCheck,     color: 'text-blue-500',   glow: 'rgba(59,130,246,.12)', desc: 'For security and front desks — verify visitors by 6-digit code, log entries and raise incidents, even offline.', bullets: ['6-digit code verification', 'Check-in / check-out logging', 'Offline mode with sync', 'Incident escalation'] },
 ];
-
-// Resident count → recommended plan index.
-const LIMITS = [50, 200, 500, Infinity];
-const planFor = (n) => LIMITS.findIndex(l => n <= l);
 
 // Sector switcher: same plans and prices, with the limit wording each kind of
 // site uses (residents → students & staff / guests / employees / patients &
@@ -312,22 +354,144 @@ function BillingToggle({ annual, setAnnual }) {
   );
 }
 
-function SizeSlider({ residents, setResidents, sector }) {
-  const pct = ((residents - 10) / (1000 - 10)) * 100;
-  const plan = PLANS[planFor(residents)];
+// Plans for the tiered sectors (the per-unit sectors get one sized card).
+const PLANS_FOR = { estate: PLANS, school: SCHOOL_PLANS, industrial: INDUSTRIAL_PLANS };
+
+const SIZE_LABEL = {
+  estate: 'Residents in your estate',
+  school: 'Students in your school',
+  university: 'Students on your campus',
+  hotel: 'Rooms in your hotel',
+  hospital: 'Beds in your hospital',
+  industrial: 'Staff on your site',
+};
+
+function SizeSlider({ size, setSize, sector, annual }) {
+  const sp = SECTOR_PRICING[sector];
+  const { min, max, step } = sp.slider;
+  const pct = ((size - min) / (max - min)) * 100;
+  let result;
+  if (sp.model === 'per_unit') {
+    const pr = perUnitPrice(sector, size);
+    const label = sp.per === 'year' ? `${naira(pr.annual)}/yr` : annual ? `${naira(pr.annual)}/yr` : `${naira(pr.monthly)}/mo`;
+    result = <>Your price: <span key={label} className="about-word-in inline-block font-semibold text-slate-900">{label}</span>{pr.atMinimum ? ' (the minimum)' : ''}</>;
+  } else {
+    const plan = PLANS_FOR[sector][tierIndexFor(sector, size)];
+    result = <>We'd recommend <span key={plan.id} className="about-word-in inline-block font-semibold text-slate-900">{plan.name}</span>{plan.free ? ' — free' : ''}</>;
+  }
   return (
     <div className="w-full max-w-md mx-auto lg:mx-0 rounded-2xl bg-white/80 backdrop-blur border border-slate-200 shadow-sm p-4 sm:p-5">
       <div className="flex items-center justify-between text-sm mb-3">
-        <span className="flex items-center gap-2 text-slate-500"><Users size={15} className="text-brand-500" /> {relabel('Residents in your estate', sector)}</span>
-        <span className="font-semibold text-slate-900 tabular-nums">{residents >= 1000 ? '1,000+' : residents}</span>
+        <span className="flex items-center gap-2 text-slate-500"><Users size={15} className="text-brand-500" /> {SIZE_LABEL[sector]}</span>
+        <span className="font-semibold text-slate-900 tabular-nums">{size >= max ? `${max.toLocaleString('en-NG')}+` : size.toLocaleString('en-NG')}</span>
       </div>
-      <input type="range" min={10} max={1000} step={10} value={residents}
-        onChange={e => setResidents(Number(e.target.value))}
-        aria-label={relabel('Number of residents', sector)}
+      <input type="range" min={min} max={max} step={step} value={size}
+        onChange={e => setSize(Number(e.target.value))}
+        aria-label={SIZE_LABEL[sector]}
         className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-brand-500"
         style={{ background: `linear-gradient(to right, #10b981 ${pct}%, #e2e8f0 ${pct}%)` }} />
-      <div className="mt-3 text-xs text-slate-500">
-        We'd recommend <span key={plan.id} className="about-word-in inline-block font-semibold text-slate-900">{plan.name}</span>
+      <div className="mt-3 text-xs text-slate-500">{result}</div>
+    </div>
+  );
+}
+
+// Universities, hotels and hospitals: one card priced per student / room / bed.
+function UnitPlanCard({ sector, size, setSize, annual }) {
+  const sp = SECTOR_PRICING[sector];
+  const { min, max, step } = sp.slider;
+  const pct = ((size - min) / (max - min)) * 100;
+  const pr = perUnitPrice(sector, size);
+  const yearly = sp.per === 'year';
+  const price = yearly ? naira(pr.annual) : annual ? naira(pr.annual) : naira(pr.monthly);
+  const period = yearly || annual ? '/yr' : '/mo';
+  const features = FEATURE_SETS[sp.features].filter(f => f.yes).slice(1);
+  const accent = SECTOR_LINKS.find(x => x.id === sector)?.accent;
+  return (
+    <Reveal className="max-w-5xl mx-auto">
+      <div className="relative rounded-[1.75rem] p-px overflow-hidden shadow-2xl shadow-brand-500/10">
+        <div className="about-glow-border absolute inset-[-50%]" />
+        <div className="relative rounded-[calc(1.75rem-1px)] bg-slate-950 text-white p-6 sm:p-8 grid md:grid-cols-[1.05fr_1fr] gap-8">
+          <div className="absolute -top-20 -right-16 w-56 h-56 bg-brand-500/25 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative">
+            <div className="flex items-center gap-2.5">
+              <span className="text-[15px] font-semibold">{sp.name} plan</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-300 bg-brand-500/15 border border-brand-500/25 rounded-full px-2 py-0.5">
+                {sp.features === 'enterprise' ? 'Every feature' : 'Premium features'}
+              </span>
+            </div>
+            <div className="mt-5 text-sm text-slate-300">
+              <span className="text-2xl font-bold text-white">{naira(sp.perUnit)}</span> per {sp.unit} a {sp.per}
+              <span className="block mt-1 text-xs text-slate-400">Minimum {naira(sp.minimum)} a {sp.per}{yearly ? ' · billed yearly' : ' · annual billing saves 20%'}</span>
+            </div>
+            <div className="mt-7 rounded-2xl bg-white/5 border border-white/10 p-4">
+              <div className="flex items-center justify-between text-sm mb-3">
+                <span className="text-slate-400">{cap(sp.units)}</span>
+                <span className="font-semibold tabular-nums">{size >= max ? `${max.toLocaleString('en-NG')}+` : size.toLocaleString('en-NG')}</span>
+              </div>
+              <input type="range" min={min} max={max} step={step} value={size}
+                onChange={e => setSize(Number(e.target.value))} aria-label={`Number of ${sp.units}`}
+                className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-brand-500"
+                style={{ background: `linear-gradient(to right, ${accent || '#10b981'} ${pct}%, rgba(255,255,255,.15) ${pct}%)` }} />
+              <div className="mt-4 flex items-baseline gap-1 h-9 overflow-hidden">
+                <span key={price} className="about-word-in inline-block text-[2rem] font-bold tracking-tight leading-none">{price}</span>
+                <span className="text-sm text-slate-400">{period}</span>
+              </div>
+              <div className="mt-1.5 text-xs text-brand-300 min-h-[16px]">
+                {pr.atMinimum ? `Minimum applies below ${Math.ceil(sp.minimum / sp.perUnit).toLocaleString('en-NG')} ${sp.units}`
+                  : yearly ? `About ${naira(pr.monthly)} a month`
+                  : annual ? `${naira(pr.annual / 12)}/mo billed yearly — save 20%` : `or ${naira(pr.annual)}/yr — save 20%`}
+              </div>
+            </div>
+            <Link to={`/get-started?type=${sector}`}
+              data-track="pricing_plan_click" data-track-label={`${sp.name}${annual ? ' (annual)' : ''}`}
+              className="mt-6 inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-brand-500 hover:bg-brand-400 text-white text-sm font-semibold px-6 py-2.5 transition-all">
+              Start 14-day free trial <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="relative md:pl-8 md:border-l border-white/10">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] mb-3 text-slate-500">What's included</div>
+            <ul className="grid sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-2">
+              {features.map(f => (
+                <li key={f.label} className="flex items-start gap-2 text-[13px] leading-snug text-slate-300">
+                  <span className="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 bg-brand-500/20 text-brand-300">
+                    <Check size={10} strokeWidth={3} />
+                  </span>
+                  {relabel(f.label, sector)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </Reveal>
+  );
+}
+
+// Every sector's price at a glance; a click switches the plans above.
+function SectorPrices({ sector, setSector }) {
+  return (
+    <div className="mt-6 relative rounded-3xl bg-slate-900 overflow-hidden p-6 sm:p-8">
+      <div className="about-aurora absolute -top-20 -left-10 w-64 h-64 bg-brand-500/20 rounded-full blur-3xl" />
+      <div className="relative">
+        <div className="text-white text-[15px] font-semibold mb-1.5">Priced for every kind of site</div>
+        <p className="text-slate-400 text-[13px] sm:text-sm leading-relaxed">
+          Free for schools up to 300 students. Hotels, hospitals and campuses are priced by size, and industrial sites get every feature. Paid plans start with a 14-day free trial.
+        </p>
+        <div className="mt-5 grid grid-cols-2 lg:grid-cols-3 gap-2">
+          {SECTOR_LINKS.map(sc => {
+            const on = sc.id === sector;
+            return (
+              <a key={sc.id} href="#plans" onClick={() => setSector(sc.id)}
+                className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 transition-colors ${on ? 'bg-white/10 border-white/25' : 'bg-white/[0.03] border-white/10 hover:bg-white/10'}`}>
+                <sc.icon size={16} style={{ color: sc.accent }} className="flex-shrink-0" />
+                <span className="min-w-0 leading-tight">
+                  <span className="block text-[13px] font-semibold text-white">{sc.label}</span>
+                  <span className="block text-[11px] text-slate-400 truncate">{PRICE_CHIPS[sc.id]}</span>
+                </span>
+              </a>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -335,7 +499,8 @@ function SizeSlider({ residents, setResidents, sector }) {
 
 function PlanCard({ plan, annual, recommended, i, sector }) {
   const isCustom = plan.price.monthly === 'Custom';
-  const dark = plan.featured;
+  const dark = plan.dark ?? plan.featured;
+  const badge = plan.badge || (plan.featured ? 'Popular' : null);
   const included = plan.features.filter(f => f.yes);
   const Icon = plan.icon;
   const price = annual ? plan.perMonth.annual : plan.perMonth.monthly;
@@ -350,8 +515,8 @@ function PlanCard({ plan, annual, recommended, i, sector }) {
           </div>
           <span className={`text-[15px] font-semibold ${dark ? 'text-white' : 'text-slate-900'}`}>{plan.name}</span>
         </div>
-        {plan.featured && (
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-300 bg-brand-500/15 border border-brand-500/25 rounded-full px-2 py-0.5">Popular</span>
+        {badge && (
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-300 bg-brand-500/15 border border-brand-500/25 rounded-full px-2 py-0.5">{badge}</span>
         )}
       </div>
 
@@ -361,16 +526,16 @@ function PlanCard({ plan, annual, recommended, i, sector }) {
         ) : (
           <div className="flex items-baseline gap-1 h-9 overflow-hidden">
             <span key={price} className={`about-word-in inline-block text-[2rem] font-bold tracking-tight leading-none ${dark ? 'text-white' : 'text-slate-900'}`}>{price}</span>
-            <span className={`text-sm ${dark ? 'text-slate-400' : 'text-slate-400'}`}>/mo</span>
+            {!plan.free && <span className={`text-sm ${dark ? 'text-slate-400' : 'text-slate-400'}`}>/mo</span>}
           </div>
         )}
         <div className={`mt-2 text-xs min-h-[16px] ${dark ? 'text-brand-300' : annual ? 'text-brand-600' : 'text-slate-400'}`}>
-          {isCustom ? 'Tailored to your portfolio' : annual ? `${plan.price.annual}/yr · ${plan.annualNote}` : `or ${plan.price.annual}/yr — save 20%`}
+          {isCustom ? 'Tailored to your portfolio' : plan.free ? 'Free for schools · no card needed' : annual ? `${plan.price.annual}/yr · ${plan.annualNote}` : `or ${plan.price.annual}/yr — save 20%`}
         </div>
         <p className={`mt-4 text-[13px] leading-relaxed ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{relabel(plan.tagline, sector)}</p>
       </div>
 
-      <Link to={plan.ctaTo.startsWith('/get-started') && sector ? `${plan.ctaTo}&type=${sector}` : plan.ctaTo}
+      <Link to={plan.ctaTo.startsWith('/get-started') && sector && !plan.ctaTo.includes('type=') ? `${plan.ctaTo}&type=${sector}` : plan.ctaTo}
         data-track="pricing_plan_click" data-track-label={`${plan.name}${annual ? ' (annual)' : ''}`}
         className={`relative mt-5 inline-flex items-center justify-center gap-1.5 rounded-full text-sm font-semibold py-2.5 transition-all ${
           dark ? 'bg-brand-500 hover:bg-brand-400 text-white'
@@ -381,7 +546,7 @@ function PlanCard({ plan, annual, recommended, i, sector }) {
 
       <div className={`relative mt-6 pt-5 border-t flex-1 ${dark ? 'border-white/10' : 'border-slate-100'}`}>
         <div className={`text-[11px] font-semibold uppercase tracking-[0.14em] mb-3 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>
-          {relabel(`${plan.residents} residents`, sector)} · {plan.gates}
+          {plan.sizeLabel || relabel(`${plan.residents} residents`, sector)} · {plan.gates}
         </div>
         <ul className="space-y-2">
           {included.slice(1).map(f => (
@@ -439,20 +604,41 @@ function FaqItem({ q, a, open, onToggle }) {
 }
 
 /* ─── Page ────────────────────────────────────────────────────────────── */
+const HERO_LINES = {
+  estate: 'From ₦20,000/month for small estates to custom pricing for property firms. No setup fees, Paystack-native.',
+  school: 'Free for schools up to 300 students. Bigger schools from ₦30,000/month. No setup fees, Paystack-native.',
+  university: '₦1,500 per student a year with every feature included (minimum ₦3,000,000 a year).',
+  hotel: '₦1,500 per room a month with the full Premium feature set (minimum ₦50,000).',
+  hospital: '₦2,000 per bed a month with the full Premium feature set (minimum ₦100,000).',
+  industrial: 'Our top tier — every feature, priced by headcount, from ₦500,000/month per site.',
+};
+
+const START_SIZES = Object.fromEntries(Object.entries(SECTOR_PRICING).map(([k, v]) => [k, v.slider.start]));
+
 export default function Pricing() {
   const [annual, setAnnual] = useState(false);
-  const [residents, setResidents] = useState(150);
+  const [sizes, setSizes] = useState(START_SIZES);
   const [openFaq, setOpenFaq] = useState(0);
   const [sector, setSector] = useState('estate');
-  const recommended = planFor(residents);
+  const size = sizes[sector];
+  const setSize = (n) => setSizes(s => ({ ...s, [sector]: n }));
+  const sp = SECTOR_PRICING[sector];
+  const plans = PLANS_FOR[sector];
+  const recommended = plans ? tierIndexFor(sector, size) : -1;
+  // Side-by-side table for the sectors with feature tiers.
+  const compare = sector === 'estate' || sector === 'school';
+  const cols = sector === 'school' ? 3 : 4;
+  const rows = sector === 'school'
+    ? [{ label: 'Students', vals: ['Up to 300', 'Up to 1,000', 'Any size'] }, ...COMPARE_ROWS.slice(1)]
+    : COMPARE_ROWS;
 
   return (
     <div className="overflow-x-hidden">
       <Seo
-        title="Pricing — Plans from ₦20,000/month"
-        description="Simple, honest pricing for Nigerian estates, campuses, schools, hotels, workplaces and hospitals. Plans from ₦20,000/month (Starter) up to Enterprise. All three AreaConnector apps included — no hidden fees, Paystack-native."
+        title="Pricing — Free for schools · Estates from ₦20,000/month"
+        description="Pricing for Nigerian estates, schools, universities, hotels, hospitals and industrial sites. Free for schools up to 300 students, estates from ₦20,000/month, hotels ₦1,500 per room, hospitals ₦2,000 per bed. All three AreaConnector apps included — no setup fees, Paystack-native."
         path="/pricing"
-        keywords="AreaConnector pricing, estate management pricing Nigeria, school visitor management cost, hostel management software price, hotel guest app pricing, hospital visitor management cost"
+        keywords="AreaConnector pricing, estate management pricing Nigeria, free school visitor management, school management app price, university hostel management software price, hotel guest app pricing, hospital visitor management cost, industrial site access control price"
         jsonLd={PRICING_SCHEMA}
       />
 
@@ -470,33 +656,44 @@ export default function Pricing() {
             </Reveal>
             <Reveal delay={160}>
               <p className="mt-5 text-[15px] sm:text-base text-slate-500 leading-relaxed max-w-md mx-auto lg:mx-0">
-                From ₦20,000/month for small estates to custom pricing for property firms. No setup fees, Paystack-native.
+                {HERO_LINES[sector]}
               </p>
             </Reveal>
             <Reveal delay={240}>
-              <div className="mt-8"><BillingToggle annual={annual} setAnnual={setAnnual} /></div>
+              <div className="mt-8">
+                {sp.per === 'year' ? (
+                  <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700">Billed yearly per student</span>
+                ) : <BillingToggle annual={annual} setAnnual={setAnnual} />}
+              </div>
             </Reveal>
           </div>
           <Reveal delay={200}>
-            <SizeSlider residents={residents} setResidents={setResidents} sector={sector} />
+            <SizeSlider size={size} setSize={setSize} sector={sector} annual={annual} />
           </Reveal>
         </div>
       </section>
 
       {/* ── PLANS ────────────────────────────────────────────────────── */}
-      <section className="relative bg-white pb-16 sm:pb-24">
+      <section id="plans" className="relative bg-white pb-16 sm:pb-24 scroll-mt-24">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <Reveal>
             <div className="mb-8"><SectorSwitcher sector={sector} setSector={setSector} /></div>
           </Reveal>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 items-stretch">
-            {PLANS.map((plan, i) => (
-              <PlanCard key={plan.id} plan={plan} annual={annual} recommended={i === recommended} i={i} sector={sector} />
-            ))}
-          </div>
+          {plans ? (
+            <div className={`grid sm:grid-cols-2 gap-4 pt-4 items-stretch ${plans.length === 3 ? 'lg:grid-cols-3 max-w-5xl mx-auto' : 'lg:grid-cols-4'}`}>
+              {plans.map((plan, i) => (
+                <PlanCard key={`${sector}-${plan.id}`} plan={plan} annual={annual} recommended={i === recommended} i={i} sector={sector} />
+              ))}
+            </div>
+          ) : (
+            <div className="pt-4"><UnitPlanCard key={sector} sector={sector} size={size} setSize={setSize} annual={annual} /></div>
+          )}
+          {sector === 'industrial' && (
+            <p className="text-center text-xs sm:text-sm text-slate-500 mt-6">Our top tier: every feature on every industrial plan, priced per site by headcount.</p>
+          )}
           <Reveal delay={120}>
             <p className="text-center text-xs sm:text-sm text-slate-400 mt-8">
-              Prices exclude VAT. Need a tailored quote?{' '}
+              Prices exclude VAT. Paid plans start with a 14-day free trial. Need a tailored quote?{' '}
               <Link to="/contact#book-demo" className="text-brand-600 hover:underline font-medium">Book a call with the team.</Link>
             </p>
           </Reveal>
@@ -542,58 +739,49 @@ export default function Pricing() {
       <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
-            <Reveal><Eyebrow>Full comparison</Eyebrow></Reveal>
+            <Reveal><Eyebrow>{compare ? 'Full comparison' : 'Every sector'}</Eyebrow></Reveal>
             <Reveal delay={60}>
-              <h2 className="mt-4 text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight text-slate-900">Compare plans side by side.</h2>
+              <h2 className="mt-4 text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight text-slate-900">
+                {compare ? 'Compare plans side by side.' : 'Pricing for every kind of site.'}
+              </h2>
             </Reveal>
           </div>
-          <Reveal delay={100}>
-            <div className="rounded-3xl border border-slate-200/80 overflow-x-auto bg-white">
-              <table className="w-full text-[13px] sm:text-sm min-w-[640px]">
-                <thead>
-                  <tr className="border-b border-slate-100">
-                    <th className="text-left px-5 sm:px-6 py-4 font-medium text-slate-400 w-2/5">Feature</th>
-                    {PLANS.map((p, i) => (
-                      <th key={p.id} className={`px-3 py-4 text-center transition-colors duration-300 ${i === recommended ? 'bg-brand-50/70' : ''}`}>
-                        <div className={`text-sm font-semibold ${i === recommended ? 'text-brand-700' : 'text-slate-900'}`}>{p.name}</div>
-                        <div className="text-[11px] font-medium text-slate-400 mt-0.5">
-                          {p.id === 'enterprise' ? 'Custom' : `${annual ? p.perMonth.annual : p.perMonth.monthly}/mo`}
-                        </div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {COMPARE_ROWS.map(row => (
-                    <tr key={row.label} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60 transition-colors">
-                      <td className="px-5 sm:px-6 py-3 text-slate-600">{relabel(row.label, sector)}</td>
-                      {row.vals.map((v, ci) => (
-                        <td key={ci} className={`px-3 py-3 text-center font-medium transition-colors duration-300 ${ci === recommended ? 'bg-brand-50/40' : ''}`}>
-                          <Cell val={v} />
-                        </td>
+          {compare && (
+            <Reveal delay={100}>
+              <div className="rounded-3xl border border-slate-200/80 overflow-x-auto bg-white">
+                <table className="w-full text-[13px] sm:text-sm min-w-[640px]">
+                  <thead>
+                    <tr className="border-b border-slate-100">
+                      <th className="text-left px-5 sm:px-6 py-4 font-medium text-slate-400 w-2/5">Feature</th>
+                      {plans.slice(0, cols).map((p, i) => (
+                        <th key={p.id} className={`px-3 py-4 text-center transition-colors duration-300 ${i === recommended ? 'bg-brand-50/70' : ''}`}>
+                          <div className={`text-sm font-semibold ${i === recommended ? 'text-brand-700' : 'text-slate-900'}`}>{p.name}</div>
+                          <div className="text-[11px] font-medium text-slate-400 mt-0.5">
+                            {p.id === 'enterprise' ? 'Custom' : p.free ? 'Free' : `${annual ? p.perMonth.annual : p.perMonth.monthly}/mo`}
+                          </div>
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Reveal>
-
-          {/* Per-resident option */}
-          <Reveal delay={80}>
-            <div className="mt-6 relative rounded-3xl bg-slate-900 overflow-hidden p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-5">
-              <div className="about-aurora absolute -top-20 -left-10 w-64 h-64 bg-brand-500/20 rounded-full blur-3xl" />
-              <div className="relative flex-1">
-                <div className="text-white text-[15px] font-semibold mb-1.5">Prefer per-resident billing?</div>
-                <p className="text-slate-400 text-[13px] sm:text-sm leading-relaxed">
-                  Pay <span className="text-brand-400 font-semibold">₦500 per resident per month</span> (minimum ₦20,000) with the Starter feature set — ideal for smaller or fast-growing estates.
-                </p>
+                  </thead>
+                  <tbody>
+                    {rows.map(row => (
+                      <tr key={row.label} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60 transition-colors">
+                        <td className="px-5 sm:px-6 py-3 text-slate-600">{relabel(row.label, sector)}</td>
+                        {row.vals.slice(0, cols).map((v, ci) => (
+                          <td key={ci} className={`px-3 py-3 text-center font-medium transition-colors duration-300 ${ci === recommended ? 'bg-brand-50/40' : ''}`}>
+                            <Cell val={v} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <Link to="/contact#book-demo"
-                className="relative flex-shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-semibold px-5 py-2.5 transition-colors">
-                Ask us about it <ArrowRight size={14} />
-              </Link>
-            </div>
+            </Reveal>
+          )}
+
+          <Reveal delay={80}>
+            <SectorPrices sector={sector} setSector={setSector} />
           </Reveal>
         </div>
       </section>
@@ -625,7 +813,7 @@ export default function Pricing() {
       </section>
 
       <div className="h-16 sm:h-24 bg-white" />
-      <GlowCTA title="Ready to get started?" subtitle="Plans from ₦20,000/month. No setup fees. All three apps included.">
+      <GlowCTA title="Ready to get started?" subtitle="Free for schools. Estates from ₦20,000/month. No setup fees. All three apps included.">
         <PrimaryButton to="/get-started" dark={false}>Get started</PrimaryButton>
         <Link to="/contact#book-demo" className="inline-flex items-center justify-center rounded-full border border-white/15 hover:border-white/30 hover:bg-white/5 text-white text-sm font-semibold px-5 py-2.5 transition-all">
           Book a demo
