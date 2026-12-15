@@ -1,4 +1,4 @@
-import { CheckCircle2, ArrowRight, MessageCircle, Snowflake, Sparkles, Clock, BookOpen } from 'lucide-react';
+import { CheckCircle2, ArrowRight, MessageCircle, Snowflake, Clock, BookOpen, Sparkles } from 'lucide-react';
 import { Brand, Device } from './Ad';
 
 // Social posts for Facebook / Instagram, drawn from a spec the API sends
@@ -52,7 +52,7 @@ function Festive({ p }) {
 }
 
 // Background, header (logo + tag) and footer (CTA + site) shared by every post.
-function Frame({ spec, p, children, footer = true }) {
+function Frame({ spec, p, children, footer = true, stack = false }) {
   const [w, h] = SIZES[spec.size] || SIZES.feed;
   return (
     <div id="ad" className="relative overflow-hidden font-sans" style={{ width: w, height: h, background: p.background }}>
@@ -63,20 +63,13 @@ function Frame({ spec, p, children, footer = true }) {
 
       <div className="absolute top-0 inset-x-0 px-12 pt-11 flex items-center justify-between z-10" style={fade(0)}>
         <Brand dark={p.dark} mono={p.bold} />
-        <span className="flex items-center gap-2">
-          {spec.greeting && (
-            <span className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold inline-flex items-center gap-1.5 ${p.dark ? 'bg-white/10 text-white' : 'bg-white text-slate-800 shadow-sm'}`}>
-              <Sparkles size={14} style={{ color: p.bold ? '#fff' : p.accent }} />{spec.greeting}
-            </span>
-          )}
-          {spec.tag && <span className="rounded-full px-4 py-1.5 text-[14px] font-semibold" style={p.bold ? { background: '#ffffff', color: '#0f172a' } : { background: p.accent, color: p.on }}>{spec.tag}</span>}
-        </span>
+        {spec.tag && <span className="rounded-full px-4 py-1.5 text-[14px] font-semibold" style={p.bold ? { background: '#ffffff', color: '#0f172a' } : { background: p.accent, color: p.on }}>{spec.tag}</span>}
       </div>
 
       {children}
 
       {footer && (
-        <div className="absolute bottom-0 inset-x-0 px-12 pb-11 flex items-center justify-between z-10" style={fade(1.1)}>
+        <div className={`absolute bottom-0 left-0 px-12 pb-11 flex z-10 ${stack ? 'flex-col items-start gap-3' : 'right-0 items-center justify-between'}`} style={fade(1.1)}>
           <span className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-[17px] font-semibold ${p.bold ? 'bg-white' : p.dark ? 'text-white' : 'bg-slate-900 text-white'}`}
             style={p.bold ? { color: '#0f172a' } : p.dark ? { background: p.accent, color: p.on } : undefined}>
             {spec.cta || 'Start your free trial'} <ArrowRight size={18} />
@@ -88,27 +81,28 @@ function Frame({ spec, p, children, footer = true }) {
   );
 }
 
-function Headline({ spec, p, size = 44, center = false, delay = 0.15 }) {
+function Headline({ spec, p, size = 44, center = false, delay = 0.15, fit = true }) {
   const [a, b] = spec.head || [];
-  // Long headlines step down so they stay within three or four lines.
+  // Shorter headlines go bigger; long ones step down to stay within ~4 lines.
   const len = `${a || ''} ${b || ''}`.length;
-  if (!center) size = len > 58 ? Math.min(size, 32) : len > 44 ? Math.min(size, 36) : len > 34 ? Math.min(size, 40) : size;
+  if (fit) size = len <= 22 ? size + 10 : len <= 32 ? size + 4 : len <= 44 ? size - 2 : len <= 58 ? size - 8 : size - 12;
   return (
-    <h1 className={`leading-[1.05] font-black tracking-tight ${p.dark ? 'text-white' : 'text-slate-900'} ${center ? 'text-center' : ''}`} style={{ fontSize: size, ...fade(delay) }}>
+    <h1 className={`leading-[1.02] font-black tracking-tight ${p.dark ? 'text-white' : 'text-slate-900'} ${center ? 'text-center' : ''}`} style={{ fontSize: size, textWrap: 'balance', ...fade(delay) }}>
       {a}{b && <><br /><span style={{ color: p.hl }}>{b}</span></>}
     </h1>
   );
 }
 
-function Points({ spec, p, size = 17, numbered = false }) {
+function Points({ spec, p, size = 17, numbered = false, cards = true }) {
+  const card = p.bold ? 'bg-white/15 border-white/20' : p.dark ? 'bg-white/[0.07] border-white/15' : 'bg-white/85 border-slate-200/80 shadow-sm';
   return (
-    <ul className="space-y-3.5">
+    <ul className={cards ? 'space-y-3' : 'space-y-3.5'}>
       {(spec.points || []).map((t, i) => (
-        <li key={t + i} className={`flex items-center gap-3 font-semibold ${p.dark ? 'text-white/90' : 'text-slate-800'}`} style={{ fontSize: size, ...fade(0.55 + i * 0.15) }}>
+        <li key={t + i} className={`flex items-center gap-3 font-bold ${cards ? `rounded-2xl border px-4 py-3 backdrop-blur ${card}` : ''} ${p.dark ? 'text-white' : 'text-slate-800'}`} style={{ fontSize: size, ...fade(0.55 + i * 0.15) }}>
           {numbered
             ? <span className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[15px] font-black" style={p.bold ? { background: '#fff', color: '#0f172a' } : { background: p.accent, color: p.on }}>{i + 1}</span>
-            : <CheckCircle2 size={size + 5} style={{ color: p.bold ? '#fff' : p.accent }} className="flex-shrink-0" />}
-          <span>{t}</span>
+            : <CheckCircle2 size={size + 7} style={{ color: p.bold ? '#fff' : p.accent }} className="flex-shrink-0" />}
+          <span className="leading-snug">{t}</span>
         </li>
       ))}
     </ul>
@@ -126,87 +120,118 @@ function PhoneSlot({ spec, scale = 1, style }) {
 }
 
 // ── Phone (and tip) posts ───────────────────────────────────────────
+// The phone is big and runs off the edge, so the post never has an empty
+// corner; the copy takes the rest.
 function PhonePost({ spec, p, numbered = false }) {
   const story = spec.size === 'story';
   const square = spec.size === 'square';
-  const center = spec.layout === 'center' || story;
+  const desktop = spec.phone?.[0] === 'desktop';
+  const center = spec.layout === 'center' || story || desktop;
   const eyebrow = spec.eyebrow && (
     <div className="text-[14px] font-bold uppercase tracking-[0.18em] mb-3" style={{ color: p.bold ? '#ffffffcc' : p.accent, ...fade(0.05) }}>{spec.eyebrow}</div>
   );
+  const chip = p.bold ? 'bg-white text-slate-900' : p.dark ? 'bg-slate-900/80 text-white border border-white/15' : 'bg-white text-slate-900';
 
   if (center) {
-    const top = story ? 150 : 132;
-    const phoneTop = story ? 520 : square ? 360 : 432;
+    const top = story ? 150 : square ? 118 : 128;
+    const phoneTop = story ? 560 : square ? 330 : 400;
+    const pts = (spec.points || []).slice(0, 3);
+    // Points float as chips beside the phone (left, right, left).
+    const spots = story ? [[24, 760], [null, 900], [24, 1040]] : square ? [[24, 470], [null, 560], [24, 650]] : [[24, 560], [null, 680], [24, 800]];
     return (
-      <Frame spec={spec} p={p} footer={story}>
+      <Frame spec={spec} p={p} footer={false}>
         <div className="absolute inset-x-0 px-10 text-center" style={{ top }}>
           {eyebrow}
-          <Headline spec={spec} p={p} size={story ? 52 : (spec.head?.[0]?.length || 0) > 18 ? 36 : 46} center />
-          {spec.sub && <p className={`mt-4 ${story ? 'text-[21px]' : 'text-[18px]'} ${p.dark ? 'text-white/75' : 'text-slate-600'}`} style={fade(0.35)}>{spec.sub}</p>}
-          {story && !!spec.points?.length && (
-            <div className="mt-6 flex flex-wrap justify-center gap-2" style={fade(0.55)}>
-              {spec.points.map((t) => <span key={t} className={`rounded-full px-4 py-2 text-[15px] font-semibold ${p.dark ? 'bg-white/10 text-white' : 'bg-white text-slate-800 shadow-sm'}`}>{t}</span>)}
-            </div>
-          )}
-          {!story && (
-            <div className={`mt-4 inline-flex items-center gap-2 text-[15px] font-semibold ${p.dark ? 'text-white/85' : 'text-slate-800'}`} style={fade(0.55)}>
-              <span className="rounded-full px-4 py-1.5" style={p.bold ? { background: '#fff', color: '#0f172a' } : p.dark ? { background: p.accent, color: p.on } : { background: '#0f172a', color: '#fff' }}>{spec.cta || 'Start your free trial'}</span> {spec.url || 'area-connector.com'}
-            </div>
-          )}
+          <Headline spec={spec} p={p} size={story ? 58 : square ? 44 : 52} center />
+          {spec.sub && <p className={`mt-4 mx-auto max-w-[600px] ${story ? 'text-[22px]' : 'text-[19px]'} leading-snug ${p.dark ? 'text-white/80' : 'text-slate-600'}`} style={{ textWrap: 'balance', ...fade(0.35) }}>{spec.sub}</p>}
+          <div className={`mt-5 inline-flex items-center gap-3 text-[16px] font-bold ${p.dark ? 'text-white/90' : 'text-slate-800'}`} style={fade(0.55)}>
+            <span className="inline-flex items-center gap-2 rounded-full px-5 py-2.5" style={p.bold ? { background: '#fff', color: '#0f172a' } : p.dark ? { background: p.accent, color: p.on } : { background: '#0f172a', color: '#fff' }}>{spec.cta || 'Start your free trial'} <ArrowRight size={16} /></span>
+            {spec.url || 'area-connector.com'}
+          </div>
         </div>
         <div className="absolute inset-x-0 flex justify-center" style={{ top: phoneTop }}>
-          <PhoneSlot spec={spec} scale={story ? 1.12 : square ? 0.9 : 1} />
+          <PhoneSlot spec={spec} scale={desktop ? 1.02 : story ? 1.3 : square ? 1.0 : 1.22} />
         </div>
+        {!desktop && pts.map((t, i) => {
+          const [left, y] = spots[i];
+          return (
+            <span key={t} className={`absolute z-10 max-w-[230px] rounded-2xl px-4 py-3 text-[16px] font-bold leading-snug shadow-xl shadow-slate-900/15 flex items-center gap-2 ${chip}`}
+              style={{ top: y, ...(left != null ? { left } : { right: 24 }), ...fade(0.8 + i * 0.2) }}>
+              <CheckCircle2 size={20} className="flex-shrink-0" style={{ color: p.bold ? (isDark(p.accent) ? p.accent : '#0f172a') : p.accent }} />{t}
+            </span>
+          );
+        })}
       </Frame>
     );
   }
 
-  // Split: copy on the left, phone on the right.
+  // Split: copy on the left, a big phone on the right running off the
+  // bottom edge; the CTA sits under the copy.
   return (
-    <Frame spec={spec} p={p}>
-      <div className="absolute left-12 w-[330px]" style={{ top: square ? 130 : 150 }}>
+    <Frame spec={spec} p={p} stack>
+      <div className="absolute left-12 w-[330px]" style={{ top: square ? 124 : 140 }}>
         {eyebrow}
-        <Headline spec={spec} p={p} size={square ? 38 : 44} />
-        {spec.sub && <p className={`mt-5 ${square ? 'text-[16px]' : 'text-[18px]'} leading-relaxed ${p.dark ? 'text-white/75' : 'text-slate-600'}`} style={fade(0.35)}>{spec.sub}</p>}
-        <div className={square ? 'mt-5' : 'mt-7'}><Points spec={spec} p={p} size={square ? 15 : 17} numbered={numbered} /></div>
+        <Headline spec={spec} p={p} size={square ? 40 : 48} />
+        {spec.sub && <p className={`mt-4 ${square ? 'text-[16px]' : 'text-[19px]'} leading-snug ${p.dark ? 'text-white/80' : 'text-slate-600'}`} style={fade(0.35)}>{spec.sub}</p>}
+        <div className={square ? 'mt-4' : 'mt-6'}><Points spec={spec} p={p} size={square ? 15 : 17} numbered={numbered} /></div>
       </div>
-      <div className="absolute right-10" style={{ top: square ? 110 : 118 }}>
-        <PhoneSlot spec={spec} scale={square ? 0.78 : 1} />
+      <div className="absolute" style={{ top: square ? 104 : 150, right: square ? -20 : -58 }}>
+        <PhoneSlot spec={spec} scale={square ? 0.98 : 1.34} />
       </div>
     </Frame>
   );
 }
 
 // ── Fun ─────────────────────────────────────────────────────────────
+// The question big in a card, then (unless it's this-or-that) the app
+// peeking up from the bottom: the fix for the problem everyone recognises.
 function FunPost({ spec, p }) {
   const f = spec.fun || {};
   const two = f.funKind === 'thisorthat' && f.options?.length === 2;
   const story = spec.size === 'story';
-  const card = p.dark ? 'bg-white/[0.07] border-white/15' : 'bg-white/80 border-slate-200 shadow-xl shadow-slate-900/5';
+  const peek = !two && spec.phone;
+  const card = p.dark ? 'bg-white/[0.08] border-white/15' : 'bg-white/90 border-slate-200 shadow-xl shadow-slate-900/5';
+  const q = f.question || '';
+  const qSize = q.length > 110 ? 32 : q.length > 80 ? 36 : q.length > 50 ? 42 : 50;
   return (
-    <Frame spec={spec} p={p} footer>
-      <div className="absolute inset-x-12" style={{ top: story ? 190 : 150 }}>
+    <Frame spec={spec} p={p} footer={!peek}>
+      <div className="absolute inset-x-12" style={{ top: story ? 190 : 124 }}>
         <div className="text-[15px] font-bold uppercase tracking-[0.2em] text-center" style={{ color: p.bold ? '#ffffffcc' : p.accent, ...fade(0.05) }}>{f.label || 'Question of the day'}</div>
-        <div className={`relative mt-5 rounded-[36px] border backdrop-blur px-10 ${two ? 'py-10' : story ? 'py-24' : 'py-16'} ${card}`} style={fade(0.15)}>
-          <span className="absolute -top-7 left-8 text-[110px] leading-none font-black" style={{ color: p.bold ? '#ffffff55' : `${p.accent}55` }}>“</span>
-          <p className={`text-center font-black tracking-tight leading-[1.12] ${p.dark ? 'text-white' : 'text-slate-900'}`} style={{ fontSize: (f.question || '').length > 80 ? 34 : two ? 40 : 44 }}>{f.question}</p>
+        <div className={`relative mt-5 rounded-[36px] border backdrop-blur px-9 ${two ? 'py-10' : 'py-12'} ${card}`} style={fade(0.15)}>
+          <span className="absolute -top-7 left-8 text-[110px] leading-none font-black" style={{ color: p.bold ? '#ffffff55' : `${p.accent}66` }}>“</span>
+          <p className={`text-center font-black tracking-tight leading-[1.1] ${p.dark ? 'text-white' : 'text-slate-900'}`} style={{ fontSize: two ? Math.min(qSize, 40) : qSize, textWrap: 'balance' }}>{q}</p>
         </div>
         {two && (
           <div className="relative mt-8 grid grid-cols-2 gap-6" style={fade(0.45)}>
             {f.options.map((o, i) => (
               <div key={o} className="rounded-[30px] flex items-center justify-center text-center px-6 font-black text-[30px] leading-tight"
-                style={{ height: story ? 300 : 220, background: i ? (p.dark ? '#ffffff14' : '#ffffff') : (p.bold ? '#ffffff' : p.accent), color: i ? (p.dark ? '#fff' : '#0f172a') : (p.bold ? '#0f172a' : p.on), border: i ? `2px solid ${p.dark ? '#ffffff33' : p.accent + '55'}` : 'none' }}>
+                style={{ height: story ? 300 : 250, background: i ? (p.dark ? '#ffffff14' : '#ffffff') : (p.bold ? '#ffffff' : p.accent), color: i ? (p.dark ? '#fff' : '#0f172a') : (p.bold ? '#0f172a' : p.on), border: i ? `2px solid ${p.dark ? '#ffffff33' : p.accent + '55'}` : 'none' }}>
                 {o}
               </div>
             ))}
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full flex items-center justify-center text-[24px] font-black shadow-xl"
-              style={p.bold ? { background: '#020617', color: '#fff' } : { background: '#0f172a', color: '#fff' }}>VS</span>
+              style={{ background: '#0f172a', color: '#fff' }}>VS</span>
           </div>
         )}
-        <div className={`mt-8 flex items-center justify-center gap-2.5 text-[20px] font-semibold ${p.dark ? 'text-white/85' : 'text-slate-700'}`} style={fade(0.7)}>
+        <div className={`mt-6 flex items-center justify-center gap-2.5 text-[20px] font-bold ${p.dark ? 'text-white/90' : 'text-slate-700'}`} style={fade(0.7)}>
           <MessageCircle size={22} style={{ color: p.bold ? '#fff' : p.accent }} /> {f.nudge || 'Tell us in the comments'}
         </div>
       </div>
+      {peek && (
+        <>
+          <div className="absolute inset-x-0 flex justify-center" style={{ top: story ? 760 : 560 }}>
+            <PhoneSlot spec={spec} scale={1.05} />
+          </div>
+          <div className="absolute left-10 z-10" style={{ top: story ? 820 : 620, ...fade(1) }}>
+            <span className="inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-[16px] font-bold shadow-xl" style={{ background: p.accent, color: p.on }}>
+              <Sparkles size={18} /> The fix
+            </span>
+          </div>
+          <div className={`absolute right-8 z-10 max-w-[250px] text-right text-[16px] whitespace-nowrap font-bold leading-snug rounded-2xl px-4 py-3 shadow-xl ${p.dark ? 'bg-slate-900/85 text-white border border-white/15' : 'bg-white text-slate-900'}`} style={{ top: story ? 900 : 700, ...fade(1.2) }}>
+            {spec.cta && spec.cta !== 'Comment below' ? spec.cta : 'Try it free'}<br /><span style={{ color: p.accent }}>{spec.url || 'area-connector.com'}</span>
+          </div>
+        </>
+      )}
     </Frame>
   );
 }
@@ -249,6 +274,8 @@ function ArticlePost({ spec, p }) {
   const a = spec.article || {};
   const [, h] = SIZES[spec.size] || SIZES.feed;
   const coverH = Math.round(h * 0.5);
+  const t = a.title || '';
+  const size = a.cover ? (t.length > 70 ? 36 : 42) : t.length > 80 ? 46 : t.length > 55 ? 52 : 58;
   return (
     <Frame spec={{ ...spec, cta: spec.cta || 'Read the full guide' }} p={p}>
       {a.cover && (
@@ -257,12 +284,16 @@ function ArticlePost({ spec, p }) {
           <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgba(2,6,23,.55) 0%, rgba(2,6,23,0) 35%, ${p.dark ? '#020617' : '#ffffff'} 100%)` }} />
         </div>
       )}
-      <div className="absolute inset-x-12" style={{ top: a.cover ? coverH - 40 : 170 }}>
+      {!a.cover && (
+        <BookOpen size={420} strokeWidth={1} className="absolute -right-24 top-[300px]" style={{ color: p.dark ? '#ffffff' : p.accent, opacity: p.dark ? 0.06 : 0.1 }} />
+      )}
+      <div className="absolute inset-x-12" style={{ top: a.cover ? coverH - 40 : 150 }}>
         <div className="flex items-center gap-3 text-[14px] font-bold uppercase tracking-[0.16em]" style={{ color: p.bold ? '#ffffffcc' : p.accent, ...fade(0.1) }}>
           <BookOpen size={16} /> {a.category || 'Guide'} <span className="opacity-50">·</span> <Clock size={15} /> {a.minutes || 6} min read
         </div>
-        <h1 className={`mt-4 font-black tracking-tight leading-[1.08] ${p.dark ? 'text-white' : 'text-slate-900'}`} style={{ fontSize: (a.title || '').length > 70 ? 34 : 40, ...fade(0.2) }}>{a.title}</h1>
-        {a.excerpt && <p className={`mt-4 text-[18px] leading-relaxed ${p.dark ? 'text-white/70' : 'text-slate-600'}`} style={fade(0.4)}>{a.excerpt}</p>}
+        <h1 className={`mt-4 font-black tracking-tight leading-[1.04] ${p.dark ? 'text-white' : 'text-slate-900'}`} style={{ fontSize: size, textWrap: 'balance', ...fade(0.2) }}>{t}</h1>
+        {!a.cover && <div className="mt-6 h-1.5 w-24 rounded-full" style={{ background: p.accent, ...fade(0.3) }} />}
+        {a.excerpt && <p className={`mt-5 ${a.cover ? 'text-[18px]' : 'text-[21px]'} leading-relaxed ${p.dark ? 'text-white/75' : 'text-slate-600'}`} style={fade(0.4)}>{a.excerpt}</p>}
       </div>
     </Frame>
   );
