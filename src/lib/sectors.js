@@ -458,7 +458,7 @@ export const SECTORS = {
       { q: 'How does the visitor limit per patient work?', a: 'You set a maximum number of visitors per patient at any one time. When that many are already inside with a patient, the gate is warned before letting another in, and any override is logged with a reason.' },
       { q: 'What is on a patient-visit pass?', a: 'The visitor’s details plus the patient’s name and ward, so the guard can direct them and the hospital has a full record of who visited whom.' },
       { q: 'Can contractors and suppliers be managed too?', a: 'Yes. Contractors and suppliers get passes with their company and job, must accept your safety rules at the gate, and every delivery vehicle is logged in and out.' },
-      { q: 'What does it cost for a hospital?', a: 'Hospitals pay ₦2,000 per bed a month, with a minimum of ₦100,000 a month, and get the full Premium feature set. Annual billing saves 20%, and every new hospital starts with a 14-day free trial.' },
+      { q: 'What does it cost for a hospital?', a: 'Nothing. AreaConnector is free for hospitals, whatever the number of beds, with the full Premium feature set. No card and no trial: sign up and it is yours.' },
     ],
     ctaTitle: 'Bring your hospital onto AreaConnector.',
     ctaSubtitle: 'Start a 14-day free trial — administrators, patients, next of kin and gate security on one platform.',

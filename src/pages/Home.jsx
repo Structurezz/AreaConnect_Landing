@@ -16,7 +16,7 @@ import { useFestive, Snowfall, FairyLights, XmasPill } from '../components/ui/Fe
 /* ─── FAQ content — rendered on the page and mirrored into FAQPage schema ─ */
 const FAQS = [
   { q: 'How much does AreaConnector cost?',
-    a: 'It depends on the kind of site. Estates pay ₦20,000/month for up to 50 residents (Starter), ₦47,000/month for up to 200 (Growth) or ₦80,000/month for up to 500 (Premium), with custom Enterprise pricing for large estates and portfolios. Schools get Starter free up to 300 students, then ₦30,000/month up to 1,000 students and ₦60,000/month for any size. Universities pay ₦1,500 per student a year (minimum ₦3,000,000), hotels ₦1,500 per room a month (minimum ₦50,000), hospitals ₦2,000 per bed a month (minimum ₦100,000), and industrial sites and offices ₦500,000–₦2,000,000 a month depending on headcount. Annual billing saves 20%, and every paid plan starts with a 14-day free trial.' },
+    a: 'It depends on the kind of site. Estates pay ₦20,000/month for up to 50 residents (Starter), ₦47,000/month for up to 200 (Growth) or ₦80,000/month for up to 500 (Premium), with custom Enterprise pricing for large estates and portfolios. Hospitals are free at any size. Schools get Starter free up to 300 students, then ₦30,000/month up to 1,000 students and ₦60,000/month for any size. Universities pay ₦1,500 per student a year (minimum ₦3,000,000), hotels ₦1,500 per room a month (minimum ₦50,000), and industrial sites and offices ₦500,000–₦2,000,000 a month depending on headcount. Annual billing saves 20%, and every paid plan starts with a 14-day free trial.' },
   { q: 'How do people get their login details?',
     a: "When a manager, admin office or front desk invites someone — individually or via CSV — AreaConnector instantly creates the account and emails a branded welcome message with their login email and a temporary password. They sign in and change it on first access." },
   { q: 'How does the visitor QR code system work?',
@@ -574,7 +574,7 @@ export default function Home() {
             <p className="text-center text-xs sm:text-sm text-slate-500 mt-6">
               Estate plans shown.{' '}
               <Link to="/pricing" className="font-semibold text-brand-600 hover:text-brand-700 hover:underline">
-                Schools free · Hotels, hospitals, campuses and industrial sites priced by size → see pricing
+                Hospitals free · Schools free up to 300 students · Hotels, campuses and industrial sites priced by size → see pricing
               </Link>
             </p>
             <p className="text-center text-xs text-slate-400 mt-2">Paid plans start with a 14-day free trial. Enterprise pricing for large estates and portfolios.</p>

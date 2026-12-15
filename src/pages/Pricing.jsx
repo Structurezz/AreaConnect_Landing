@@ -238,7 +238,7 @@ const FAQS = [
   },
   {
     q: 'How is pricing different for each kind of site?',
-    a: 'Estates choose Starter (₦20,000), Growth (₦47,000) or Premium (₦80,000) a month, or a custom Enterprise plan. Primary and secondary schools get Starter free up to 300 students, Growth at ₦30,000 a month up to 1,000 students and Premium at ₦60,000 a month for any size. Universities and polytechnics pay ₦1,500 per student a year (minimum ₦3,000,000 a year), hotels ₦1,500 per room a month (minimum ₦50,000) and hospitals ₦2,000 per bed a month (minimum ₦100,000). Industrial sites and offices are our top tier: ₦500,000 a month under 200 staff, ₦1,000,000 under 1,000 and ₦2,000,000 for 1,000+ staff.',
+    a: 'Estates choose Starter (₦20,000), Growth (₦47,000) or Premium (₦80,000) a month, or a custom Enterprise plan. Hospitals are free, whatever their size, with the full Premium feature set. Primary and secondary schools get Starter free up to 300 students, Growth at ₦30,000 a month up to 1,000 students and Premium at ₦60,000 a month for any size. Universities and polytechnics pay ₦1,500 per student a year (minimum ₦3,000,000 a year) and hotels ₦1,500 per room a month (minimum ₦50,000). Industrial sites and offices are our top tier: ₦500,000 a month under 200 staff, ₦1,000,000 under 1,000 and ₦2,000,000 for 1,000+ staff.',
   },
   {
     q: 'Is AreaConnector really free for schools?',
@@ -258,7 +258,7 @@ const FAQS = [
   },
   {
     q: 'How are universities, hotels and hospitals priced?',
-    a: 'By size. Universities and polytechnics pay ₦1,500 per student a year, with a minimum of ₦3,000,000 a year, and get every feature. Hotels pay ₦1,500 per room a month (minimum ₦50,000) and hospitals ₦2,000 per bed a month (minimum ₦100,000), both with the full Premium feature set. Pick your sector above and slide to your size to see your price.',
+    a: 'By size. Universities and polytechnics pay ₦1,500 per student a year, with a minimum of ₦3,000,000 a year, and get every feature. Hotels pay ₦1,500 per room a month (minimum ₦50,000) with the full Premium feature set. Hospitals are free, with the full Premium feature set, however many beds they have. Pick your sector above and slide to your size to see your price.',
   },
   {
     q: 'How are industrial sites and offices priced?',
@@ -373,7 +373,7 @@ function SizeSlider({ size, setSize, sector, annual }) {
   let result;
   if (sp.model === 'per_unit') {
     const pr = perUnitPrice(sector, size);
-    const label = sp.per === 'year' ? `${naira(pr.annual)}/yr` : annual ? `${naira(pr.annual)}/yr` : `${naira(pr.monthly)}/mo`;
+    const label = sp.free ? 'Free' : sp.per === 'year' ? `${naira(pr.annual)}/yr` : annual ? `${naira(pr.annual)}/yr` : `${naira(pr.monthly)}/mo`;
     result = <>Your price: <span key={label} className="about-word-in inline-block font-semibold text-slate-900">{label}</span>{pr.atMinimum ? ' (the minimum)' : ''}</>;
   } else {
     const plan = PLANS_FOR[sector][tierIndexFor(sector, size)];
@@ -402,8 +402,8 @@ function UnitPlanCard({ sector, size, setSize, annual }) {
   const pct = ((size - min) / (max - min)) * 100;
   const pr = perUnitPrice(sector, size);
   const yearly = sp.per === 'year';
-  const price = yearly ? naira(pr.annual) : annual ? naira(pr.annual) : naira(pr.monthly);
-  const period = yearly || annual ? '/yr' : '/mo';
+  const price = sp.free ? 'Free' : yearly ? naira(pr.annual) : annual ? naira(pr.annual) : naira(pr.monthly);
+  const period = sp.free ? '' : yearly || annual ? '/yr' : '/mo';
   const features = FEATURE_SETS[sp.features].filter(f => f.yes).slice(1);
   const accent = SECTOR_LINKS.find(x => x.id === sector)?.accent;
   return (
@@ -420,8 +420,13 @@ function UnitPlanCard({ sector, size, setSize, annual }) {
               </span>
             </div>
             <div className="mt-5 text-sm text-slate-300">
-              <span className="text-2xl font-bold text-white">{naira(sp.perUnit)}</span> per {sp.unit} a {sp.per}
-              <span className="block mt-1 text-xs text-slate-400">Minimum {naira(sp.minimum)} a {sp.per}{yearly ? ' · billed yearly' : ' · annual billing saves 20%'}</span>
+              {sp.free ? (<>
+                <span className="text-2xl font-bold text-white">Free</span> for hospitals
+                <span className="block mt-1 text-xs text-slate-400">Any number of {sp.units} · no card, no trial, no catch</span>
+              </>) : (<>
+                <span className="text-2xl font-bold text-white">{naira(sp.perUnit)}</span> per {sp.unit} a {sp.per}
+                <span className="block mt-1 text-xs text-slate-400">Minimum {naira(sp.minimum)} a {sp.per}{yearly ? ' · billed yearly' : ' · annual billing saves 20%'}</span>
+              </>)}
             </div>
             <div className="mt-7 rounded-2xl bg-white/5 border border-white/10 p-4">
               <div className="flex items-center justify-between text-sm mb-3">
@@ -437,7 +442,8 @@ function UnitPlanCard({ sector, size, setSize, annual }) {
                 <span className="text-sm text-slate-400">{period}</span>
               </div>
               <div className="mt-1.5 text-xs text-brand-300 min-h-[16px]">
-                {pr.atMinimum ? `Minimum applies below ${Math.ceil(sp.minimum / sp.perUnit).toLocaleString('en-NG')} ${sp.units}`
+                {sp.free ? `Free at ${size >= max ? `${max.toLocaleString('en-NG')}+` : size.toLocaleString('en-NG')} ${sp.units}, and at any size`
+                  : pr.atMinimum ? `Minimum applies below ${Math.ceil(sp.minimum / sp.perUnit).toLocaleString('en-NG')} ${sp.units}`
                   : yearly ? `About ${naira(pr.monthly)} a month`
                   : annual ? `${naira(pr.annual / 12)}/mo billed yearly — save 20%` : `or ${naira(pr.annual)}/yr — save 20%`}
               </div>
@@ -445,7 +451,7 @@ function UnitPlanCard({ sector, size, setSize, annual }) {
             <Link to={`/get-started?type=${sector}`}
               data-track="pricing_plan_click" data-track-label={`${sp.name}${annual ? ' (annual)' : ''}`}
               className="mt-6 inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-brand-500 hover:bg-brand-400 text-white text-sm font-semibold px-6 py-2.5 transition-all">
-              Start 14-day free trial <ArrowRight size={14} />
+              {sp.free ? 'Get started free' : 'Start 14-day free trial'} <ArrowRight size={14} />
             </Link>
           </div>
           <div className="relative md:pl-8 md:border-l border-white/10">
@@ -475,7 +481,7 @@ function SectorPrices({ sector, setSector }) {
       <div className="relative">
         <div className="text-white text-[15px] font-semibold mb-1.5">Priced for every kind of site</div>
         <p className="text-slate-400 text-[13px] sm:text-sm leading-relaxed">
-          Free for schools up to 300 students. Hotels, hospitals and campuses are priced by size, and industrial sites get every feature. Paid plans start with a 14-day free trial.
+          Free for hospitals, and for schools up to 300 students. Hotels and campuses are priced by size, and industrial sites get every feature. Paid plans start with a 14-day free trial.
         </p>
         <div className="mt-5 grid grid-cols-2 lg:grid-cols-3 gap-2">
           {SECTOR_LINKS.map(sc => {
@@ -609,7 +615,7 @@ const HERO_LINES = {
   school: 'Free for schools up to 300 students. Bigger schools from ₦30,000/month. No setup fees, Paystack-native.',
   university: '₦1,500 per student a year with every feature included (minimum ₦3,000,000 a year).',
   hotel: '₦1,500 per room a month with the full Premium feature set (minimum ₦50,000).',
-  hospital: '₦2,000 per bed a month with the full Premium feature set (minimum ₦100,000).',
+  hospital: 'Free for hospitals — the full Premium feature set, any number of beds. No card, no trial.',
   industrial: 'Our top tier — every feature, priced by headcount, from ₦500,000/month per site.',
 };
 
@@ -636,9 +642,9 @@ export default function Pricing() {
     <div className="overflow-x-hidden">
       <Seo
         title="Pricing — Free for schools · Estates from ₦20,000/month"
-        description="Pricing for Nigerian estates, schools, universities, hotels, hospitals and industrial sites. Free for schools up to 300 students, estates from ₦20,000/month, hotels ₦1,500 per room, hospitals ₦2,000 per bed. All three AreaConnector apps included — no setup fees, Paystack-native."
+        description="Pricing for Nigerian estates, schools, universities, hotels, hospitals and industrial sites. Free for hospitals and for schools up to 300 students, estates from ₦20,000/month, hotels ₦1,500 per room. All three AreaConnector apps included — no setup fees, Paystack-native."
         path="/pricing"
-        keywords="AreaConnector pricing, estate management pricing Nigeria, free school visitor management, school management app price, university hostel management software price, hotel guest app pricing, hospital visitor management cost, industrial site access control price"
+        keywords="AreaConnector pricing, estate management pricing Nigeria, free school visitor management, school management app price, university hostel management software price, hotel guest app pricing, free hospital visitor management, industrial site access control price"
         jsonLd={PRICING_SCHEMA}
       />
 

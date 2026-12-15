@@ -7,7 +7,7 @@
 //               to 1,000, Premium ₦60k any size
 //   university  ₦1,500 per student a year (min ₦3m a year), every feature
 //   hotel       ₦1,500 per room a month (min ₦50k)
-//   hospital    ₦2,000 per bed a month (min ₦100k)
+//   hospital    FREE, any number of beds, Premium features
 //   industrial  the top tier: ₦500k (<200 staff), ₦1m (<1,000), ₦2m (1,000+)
 //
 // Paid plans have a 14-day free trial. Annual = 12 months less 20%, except
@@ -50,8 +50,8 @@ export const SECTOR_PRICING = {
     slider: { min: 10, max: 600, step: 5, start: 60 },
   },
   hospital: {
-    model: 'per_unit', unit: 'bed', units: 'beds', name: 'Hospital', features: 'premium',
-    perUnit: 2000, per: 'month', minimum: 100_000,
+    model: 'per_unit', unit: 'bed', units: 'beds', name: 'Hospital', features: 'premium', free: true,
+    perUnit: 0, per: 'month', minimum: 0,
     slider: { min: 10, max: 800, step: 10, start: 100 },
   },
   industrial: {
@@ -75,6 +75,7 @@ export function tierIndexFor(sector, size) {
 // Price for a per-unit sector at this size → { monthly, annual, atMinimum }.
 export function perUnitPrice(sector, size) {
   const s = SECTOR_PRICING[sector];
+  if (s.free) return { monthly: 0, annual: 0, atMinimum: false };
   if (s.per === 'year') {
     const annual = Math.max(s.minimum, s.perUnit * size);
     return { monthly: Math.round(annual / 12), annual, atMinimum: annual === s.minimum };
@@ -89,7 +90,7 @@ export const PRICE_LINES = {
   school: 'Starter is free up to 300 students; Growth ₦30,000 a month up to 1,000 students; Premium ₦60,000 a month for any size',
   university: '₦1,500 per student a year (minimum ₦3,000,000 a year), every feature included',
   hotel: '₦1,500 per room a month (minimum ₦50,000)',
-  hospital: '₦2,000 per bed a month (minimum ₦100,000)',
+  hospital: 'free, any number of beds, with the full Premium feature set',
   industrial: '₦500,000 a month under 200 staff, ₦1,000,000 under 1,000 staff and ₦2,000,000 for 1,000+ staff, every feature included',
 };
 
@@ -99,7 +100,7 @@ export const PRICE_CHIPS = {
   school: 'free up to 300 students',
   university: '₦1,500 per student/yr',
   hotel: '₦1,500 per room/mo',
-  hospital: '₦2,000 per bed/mo',
+  hospital: 'free',
   industrial: 'from ₦500,000/mo',
 };
 
@@ -125,7 +126,7 @@ export function schemaOffers(url = 'https://area-connector.com/pricing') {
   for (const t of SECTOR_PRICING.school.tiers) out.push(offer(`School ${t.name} plan`, t.note, t.monthly));
   for (const id of ['university', 'hotel', 'hospital']) {
     const s = SECTOR_PRICING[id];
-    out.push(offer(`${s.name} plan`, PRICE_LINES[id], s.perUnit, s.per === 'year' ? 'ANN' : 'MON', `per ${s.unit} per ${s.per}`));
+    out.push(s.free ? offer(`${s.name} plan`, `Free for hospitals, ${PRICE_LINES[id]}`, 0) : offer(`${s.name} plan`, PRICE_LINES[id], s.perUnit, s.per === 'year' ? 'ANN' : 'MON', `per ${s.unit} per ${s.per}`));
   }
   for (const t of SECTOR_PRICING.industrial.tiers) out.push(offer(`${t.name} plan`, t.note, t.monthly));
   return out;
