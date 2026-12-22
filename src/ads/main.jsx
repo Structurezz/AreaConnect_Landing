@@ -5,6 +5,7 @@ import Reel from './Reel';
 import AreaMatesPhone from '../components/mockups/AreaMatesPhone';
 import GuardPhone from '../components/mockups/GuardPhone';
 import FeaturePhone from '../components/mockups/FeaturePhones';
+import SectorPhone from '../components/mockups/SectorPhone';
 import { MatesExtra, GuardExtra, AdminExtra } from './PhoneExtras';
 import { useEffect, useState } from 'react';
 import SocialPost, { decodeSpec } from './SocialPost';
@@ -12,12 +13,13 @@ import SocialPost, { decodeSpec } from './SocialPost';
 const q = new URLSearchParams(location.search);
 const i = Number(q.get('ad') || 0);
 const reel = q.has('reel');
-// ?phone=mates|guard|admin — one real landing phone on its own, for email GIF recording
+// ?phone=mates|guard|admin|sector-<type> — one real landing phone on its own, for
+// email GIF recording (sector-school, sector-hotel… are Tunde's pitch GIFs)
 const PHONE = {
   mates: () => <AreaMatesPhone extra={<MatesExtra />} />,
   guard: () => <GuardPhone chips={false} extra={<GuardExtra />} />,
   admin: () => <FeaturePhone id="admin" extra={<AdminExtra />} />,
-}[q.get('phone')];
+}[q.get('phone')] || (/^sector-/.test(q.get('phone') || '') ? () => <SectorPhone id={q.get('phone').slice(7)} /> : null);
 const Phone = PHONE && (() => (
   <div id="phone" className="bg-white flex items-center justify-center" style={{ width: 380, height: 660 }}>
     {/* keep sections full height so the screen overflows and can scroll; hide landing-page floating chips */}
